@@ -1,0 +1,20 @@
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Hypothesis (property-based testing)
+.hypothesis/
+
+# Playwright MCP logs
+.playwright-mcp/
+
+# macOS
+.DS_Store

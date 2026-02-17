@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrabble - Coding Dojo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a5c2a 0%, #2d7a3e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+            height: 90vh;
+        }
+
+        /* Left Sidebar - Scores */
+        .sidebar {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 25px;
+            width: 250px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .score-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px solid rgba(212, 184, 150, 0.3);
+        }
+
+        .score-panel h3 {
+            color: #FFD700;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .score-value {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FFD700;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 14px;
+        }
+
+        .game-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .game-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .game-info-label {
+            color: #ccc;
+        }
+
+        .game-info-value {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        /* Main Game Area */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Player Area */
+        .player-area {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .player-label {
+            position: absolute;
+            top: 15px;
+            left: 25px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .turn-indicator {
+            width: 30px;
+            height: 30px;
+            background: #D4B896;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #666;
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
+            transition: all 0.5s ease;
+            transform-style: preserve-3d;
+            opacity: 0.5;
+        }
+
+        .turn-indicator.active {
+            background: #4CAF50;
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4);
+            opacity: 1.0;
+            animation: flip 0.6s ease;
+        }
+
+        @keyframes flip {
+            0% { transform: rotateY(0deg); }
+            50% { transform: rotateY(90deg); }
+            100% { transform: rotateY(0deg); }
+        }
+
+        /* AI Area */
+        .ai-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .ai-thinking {
+            color: #FFD700;
+            font-size: 18px;
+            font-style: italic;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .ai-word-display {
+            display: flex;
+            gap: 8px;
+            min-height: 70px;
+            align-items: center;
+        }
+
+        /* Human Area */
+        .human-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .rack-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .tile {
+            background: linear-gradient(145deg, #e0c9a6, #d4b896);
+            width: 60px;
+            height: 60px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-size: 32px;
+            font-weight: bold;
+            color: #000;
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .tile.highlighted {
+            background: linear-gradient(145deg, #a8a8a8, #888888);
+            opacity: 0.6;
+        }
+
+        .tile.animated {
+            animation: tileAppear 0.3s ease;
+        }
+
+        @keyframes tileAppear {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .tile-points {
+            position: absolute;
+            bottom: 4px;
+            right: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        /* UX-GT-2: Face-down tile styling */
+        .tile-back {
+            background: linear-gradient(145deg, #b5894e, #8b6531);
+            width: 60px;
+            height: 60px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        /* UX-GT-5/UX-GT-9: Dual-face tile flip structure */
+        .tile-flip-container {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            perspective: 1000px;
+        }
+
+        .tile-flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .tile-flip-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .tile-front, .tile-back-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 6px;
+        }
+
+        .tile-front {
+            background: linear-gradient(145deg, #e0c9a6, #d4b896);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #000;
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+            transform: rotateY(180deg);
+        }
+
+        .tile-back-face {
+            background: linear-gradient(145deg, #4a4a4a, #2a2a2a);
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Accessibility: Respect reduced motion preference (WCAG 2.1 §2.3.3) */
+        @media (prefers-reduced-motion: reduce) {
+            .tile-flip-inner {
+                transition: none;
+            }
+            .tile-back {
+                transition: none;
+            }
+        }
+
+        .input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .word-input-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .word-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 24px;
+            text-align: center;
+            border: 3px solid rgba(212, 184, 150, 0.5);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #000;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .word-input:focus {
+            outline: none;
+            border-color: #FFD700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .word-input.invalid {
+            border-color: #ff4444;
+            animation: shake 0.4s ease;
+            color: #ff4444;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .play-btn {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .pass-btn {
+            background: linear-gradient(145deg, #ff9800, #f57c00);
+            color: white;
+        }
+
+        .new-game-btn {
+            background: linear-gradient(145deg, #2196F3, #1976D2);
+            color: white;
+        }
+
+        /* UX-CH-9: Challenge button visually distinct (crimson) */
+        .challenge-btn {
+            background: linear-gradient(145deg, #dc3545, #c82333);
+            color: white;
+        }
+
+        .challenge-btn:disabled {
+            background: linear-gradient(145deg, #6c757d, #5a6268);
+            cursor: not-allowed;
+            opacity: 0.5;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .challenge-btn:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .play-again-btn {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            color: #000;
+            font-size: 20px;
+            padding: 15px 40px;
+            animation: fadeIn 0.5s ease 4s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .difficulty-selector {
+            padding: 8px 15px;
+            font-size: 14px;
+            border: 2px solid #FFD700;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Word History */
+        .word-history {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .word-history h4 {
+            color: #FFD700;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .history-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            border-left: 3px solid;
+            font-size: 14px;
+        }
+
+        .history-item.human {
+            border-left-color: #4CAF50;
+            color: #8FD68F;
+        }
+
+        .history-item.ai {
+            border-left-color: #ff9800;
+            color: #FFB74D;
+        }
+
+        .history-score {
+            color: #FFD700;
+            font-weight: bold;
+            float: right;
+        }
+
+        /* UX-CH-6: Strikethrough for successfully challenged (bogus) words */
+        .history-item.challenged-bogus .history-word {
+            text-decoration: line-through;
+            color: #ff4444;
+        }
+
+        .history-item.challenged-bogus .history-score {
+            text-decoration: line-through;
+            color: #ff4444;
+        }
+
+        /* UX-CH-8: Challenge outcome badges */
+        .challenge-badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 6px;
+            font-weight: bold;
+        }
+
+        .challenge-badge.valid {
+            background: rgba(76, 175, 80, 0.3);
+            color: #8FD68F;
+        }
+
+        .challenge-badge.bogus {
+            background: rgba(255, 68, 68, 0.3);
+            color: #ff6666;
+        }
+
+        /* UX-CH-7: Definition display area */
+        .definition-display {
+            background: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 8px;
+            color: #ccc;
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        .definition-display strong {
+            color: #FFD700;
+            font-style: normal;
+        }
+
+        /* UX-AIC-1 through UX-AIC-8: AI Challenge Animation */
+        .ai-challenge-display {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            border-radius: 10px;
+            padding: 15px 25px;
+            text-align: center;
+            min-height: 60px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-challenge-display.show {
+            display: flex;
+        }
+
+        .ai-challenge-thinking {
+            color: #FFD700;
+            font-size: 18px;
+            font-weight: bold;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .ai-challenge-result {
+            font-size: 16px;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 6px;
+        }
+
+        .ai-challenge-result.valid {
+            background: rgba(76, 175, 80, 0.2);
+            color: #8FD68F;
+            border: 1px solid rgba(76, 175, 80, 0.4);
+        }
+
+        .ai-challenge-result.bogus {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff6666;
+            border: 1px solid rgba(255, 68, 68, 0.4);
+        }
+
+        .ai-challenge-result.error {
+            background: rgba(255, 165, 0, 0.2);
+            color: #ffa500;
+            border: 1px solid rgba(255, 165, 0, 0.4);
+        }
+
+        .ai-challenge-definition {
+            background: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #ccc;
+            font-size: 13px;
+            font-style: italic;
+            max-width: 400px;
+        }
+
+        .ai-challenge-definition strong {
+            color: #FFD700;
+            font-style: normal;
+        }
+
+        /* Message Display */
+        .message-display {
+            color: white;
+            font-size: 16px;
+            text-align: center;
+            min-height: 25px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+        }
+
+        /* Game Over Overlay */
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over-overlay.show {
+            display: flex;
+        }
+
+        .game-over-content {
+            background: linear-gradient(135deg, #1a5c2a 0%, #2d7a3e 100%);
+            border: 5px solid #FFD700;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-over-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FFD700;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .final-scores {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            gap: 30px;
+        }
+
+        .final-score-item {
+            flex: 1;
+        }
+
+        .final-score-label {
+            color: #ccc;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .final-score-value {
+            font-size: 64px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .word-breakdown {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .word-breakdown h4 {
+            color: #FFD700;
+            margin-bottom: 15px;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        /* Scrollbar Styling */
+        .word-history::-webkit-scrollbar,
+        .word-breakdown::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .word-history::-webkit-scrollbar-track,
+        .word-breakdown::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .word-history::-webkit-scrollbar-thumb,
+        .word-breakdown::-webkit-scrollbar-thumb {
+            background: rgba(212, 184, 150, 0.5);
+            border-radius: 4px;
+        }
+
+        .word-history::-webkit-scrollbar-thumb:hover,
+        .word-breakdown::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 184, 150, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Left Sidebar - Scores -->
+        <aside class="sidebar">
+            <div class="score-panel">
+                <h3>Your Score</h3>
+                <div class="score-value" id="humanScore">0</div>
+            </div>
+
+            <div class="score-panel">
+                <h3>AI Score</h3>
+                <div class="score-value" id="aiScore">0</div>
+            </div>
+
+            <div class="game-info">
+                <div class="game-info-item">
+                    <span class="game-info-label">Tiles Remaining:</span>
+                    <span class="game-info-value" id="tilesRemaining">98</span>
+                </div>
+                <div class="game-info-item">
+                    <span class="game-info-label">Difficulty:</span>
+                    <select class="difficulty-selector" id="difficultySelector">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+                <div class="game-info-item">
+                    <span class="game-info-label">Consecutive Passes:</span>
+                    <span class="game-info-value" id="consecutivePasses">0</span>
+                </div>
+            </div>
+
+            <button class="new-game-btn" id="newGameBtn">New Game</button>
+
+            <div class="word-history">
+                <h4>Word History</h4>
+                <div id="wordHistoryList"></div>
+            </div>
+        </aside>
+
+        <!-- Main Game Area -->
+        <main class="main-area">
+            <!-- AI Player Area (Top) -->
+            <section class="player-area">
+                <div class="player-label">
+                    <span class="turn-indicator" id="aiTurnIndicator">AI</span>
+                    <span>AI Player</span>
+                </div>
+                <div class="ai-content">
+                    <div class="ai-thinking" id="aiThinking" style="display: none;">AI is thinking...</div>
+                    <div id="aiRack" class="rack-container" style="min-height: 70px;"></div>
+                    <div class="ai-word-display" id="aiWordDisplay"></div>
+                </div>
+            </section>
+
+            <!-- UX-AIC-1: AI Challenge Display -->
+            <div class="ai-challenge-display" id="aiChallengeDisplay"></div>
+
+            <!-- Human Player Area (Bottom) — more space for rack + input + buttons -->
+            <section class="player-area" style="flex: 2;">
+                <div class="player-label">
+                    <span class="turn-indicator active" id="humanTurnIndicator">YOU</span>
+                    <span>Your Turn</span>
+                </div>
+                <div class="human-content">
+                    <div class="rack-container" id="rackContainer"></div>
+
+                    <div class="input-area">
+                        <div class="word-input-container">
+                            <input
+                                type="text"
+                                id="wordInput"
+                                class="word-input"
+                                placeholder="Type your word..."
+                                autocomplete="off"
+                                maxlength="7"
+                            >
+                        </div>
+
+                        <div class="button-group">
+                            <button class="play-btn" id="playBtn">Play Word</button>
+                            <button class="pass-btn" id="passBtn">Pass Turn</button>
+                            <!-- UX-CH-1: Challenge button RIGHT of Pass Turn -->
+                            <button class="challenge-btn" id="challengeBtn" disabled>Challenge</button>
+                        </div>
+
+                        <div class="message-display" id="messageDisplay"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-content">
+            <div class="game-over-title" id="gameOverTitle">You Win!</div>
+
+            <div class="final-scores">
+                <div class="final-score-item">
+                    <div class="final-score-label">Your Score</div>
+                    <div class="final-score-value" id="finalHumanScore">0</div>
+                </div>
+                <div class="final-score-item">
+                    <div class="final-score-label">AI Score</div>
+                    <div class="final-score-value" id="finalAiScore">0</div>
+                </div>
+            </div>
+
+            <div class="word-breakdown">
+                <h4>Word History</h4>
+                <div id="finalWordBreakdown"></div>
+            </div>
+
+            <button class="play-again-btn" id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Letter point values
+        const LETTER_POINTS = {
+            'A': 1, 'B': 3, 'C': 3, 'D': 2, 'E': 1, 'F': 4, 'G': 2, 'H': 4,
+            'I': 1, 'J': 8, 'K': 5, 'L': 1, 'M': 3, 'N': 1, 'O': 1, 'P': 3,
+            'Q': 10, 'R': 1, 'S': 1, 'T': 1, 'U': 1, 'V': 4, 'W': 4, 'X': 8,
+            'Y': 4, 'Z': 10
+        };
+
+        // Game state
+        let currentRack = [];
+        let wordHistory = [];
+        let isAiTurn = false;
+        let challengeEnabled = false;  // UX-CH-2/3/4/5: Track challenge eligibility
+        let hasTypedThisTurn = false;  // UX-CH-3: Track if user has typed
+        let aiRackCount = 0;  // UX-GT-3: Track AI rack count
+        let aiAnimating = false;  // Race condition prevention
+
+        // DOM Elements
+        const wordInput = document.getElementById('wordInput');
+        const playBtn = document.getElementById('playBtn');
+        const passBtn = document.getElementById('passBtn');
+        const challengeBtn = document.getElementById('challengeBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const difficultySelector = document.getElementById('difficultySelector');
+        const rackContainer = document.getElementById('rackContainer');
+        const aiWordDisplay = document.getElementById('aiWordDisplay');
+        const aiThinking = document.getElementById('aiThinking');
+        const aiChallengeDisplay = document.getElementById('aiChallengeDisplay');
+        const messageDisplay = document.getElementById('messageDisplay');
+        const humanScore = document.getElementById('humanScore');
+        const aiScore = document.getElementById('aiScore');
+        const tilesRemaining = document.getElementById('tilesRemaining');
+        const wordHistoryList = document.getElementById('wordHistoryList');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const finalHumanScore = document.getElementById('finalHumanScore');
+        const finalAiScore = document.getElementById('finalAiScore');
+        const finalWordBreakdown = document.getElementById('finalWordBreakdown');
+        const humanTurnIndicator = document.getElementById('humanTurnIndicator');
+        const aiTurnIndicator = document.getElementById('aiTurnIndicator');
+        const aiRack = document.getElementById('aiRack');
+        const consecutivePasses = document.getElementById('consecutivePasses');
+
+        // Fetch current game state (IP-W4: /api/game-state endpoint)
+        async function fetchGameState() {
+            try {
+                const response = await fetch('/api/game-state');
+                const data = await response.json();
+                if (data.error) return false;
+                updateGameState(data);
+
+                // Restore word history from server state
+                if (data.word_history && data.word_history.length > 0) {
+                    wordHistory = data.word_history.map(item => ({
+                        player: item.player,
+                        word: item.word,
+                        score: item.score,
+                        challenged: item.challenged || false,
+                        challengeResult: item.challenge_result || null,
+                        definition: item.definition || null,
+                        scoreBreakdown: item.score_breakdown || item.ai_score_breakdown || null,
+                    }));
+                    updateWordHistory();
+                }
+
+                // UX-CH-2: Enable challenge if last_word exists and human turn
+                hasTypedThisTurn = false;
+                updateChallengeButton(
+                    data.last_word != null &&
+                    data.current_turn === 'human' &&
+                    !data.game_over
+                );
+
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        // Initialize game on load — restore existing game or start new
+        window.addEventListener('load', async () => {
+            const restored = await fetchGameState();
+            if (!restored) {
+                startNewGame();
+            }
+        });
+
+        // Event Listeners
+        wordInput.addEventListener('input', handleWordInput);
+        wordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                playWord();
+            }
+        });
+        playBtn.addEventListener('click', playWord);
+        passBtn.addEventListener('click', passTurn);
+        challengeBtn.addEventListener('click', challengeWord);
+        newGameBtn.addEventListener('click', startNewGame);
+        playAgainBtn.addEventListener('click', () => {
+            gameOverOverlay.classList.remove('show');
+            startNewGame();
+        });
+        difficultySelector.addEventListener('change', changeDifficulty);
+
+        // Start new game
+        async function startNewGame() {
+            const difficulty = difficultySelector.value;
+
+            try {
+                const response = await fetch('/api/new-game', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ difficulty })
+                });
+
+                const data = await response.json();
+                updateGameState(data);
+                wordHistory = [];
+                updateWordHistory();
+                wordInput.value = '';
+                wordInput.disabled = false;
+                playBtn.disabled = false;
+                passBtn.disabled = false;
+                aiWordDisplay.innerHTML = '';
+                aiChallengeDisplay.classList.remove('show');
+                aiChallengeDisplay.innerHTML = '';
+                updateTurnIndicators(true);
+                // UX-CH-4: No word played yet — disable challenge
+                hasTypedThisTurn = false;
+                updateChallengeButton(false);
+            } catch (error) {
+                showMessage('Error starting game: ' + error.message, true);
+            }
+        }
+
+        // Handle word input with rack highlighting
+        // UX-RACK-1: Keyboard event handler for rack-aware typing
+        // UX-RACK-4: Duplicate letters consumed left-most first
+        function handleWordInput(e) {
+            const input = e.target.value.toUpperCase();
+            wordInput.classList.remove('invalid');
+
+            // UX-CH-3: Disable challenge button once typing begins
+            if (input.length > 0 && !hasTypedThisTurn) {
+                hasTypedThisTurn = true;
+                updateChallengeButton(false);
+            }
+
+            // Track which tiles are used — use rackCopy for both
+            // finding AND index tracking to handle duplicates correctly
+            const rackCopy = [...currentRack];
+            const usedIndices = [];
+            let isValid = true;
+
+            for (let char of input) {
+                const idx = rackCopy.indexOf(char);
+                if (idx !== -1) {
+                    usedIndices.push(idx);      // Use rackCopy's index directly
+                    rackCopy[idx] = null;        // Mark as used in copy
+                } else {
+                    isValid = false;
+                    wordInput.classList.add('invalid');
+                    break;
+                }
+            }
+
+            // Update tile highlighting
+            const tiles = rackContainer.querySelectorAll('.tile');
+            tiles.forEach((tile, idx) => {
+                if (usedIndices.includes(idx)) {
+                    tile.classList.add('highlighted');
+                } else {
+                    tile.classList.remove('highlighted');
+                }
+            });
+        }
+
+        // Play word
+        async function playWord() {
+            const word = wordInput.value.trim().toUpperCase();
+
+            if (!word) {
+                showMessage('Please enter a word', true);
+                return;
+            }
+
+            disableControls();
+
+            try {
+                const response = await fetch('/api/play-word', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ word })
+                });
+
+                const data = await response.json();
+
+                if (data.valid) {
+                    updateGameState(data);
+                    wordInput.value = '';
+
+                    // Sync word history from server (authoritative source)
+                    if (data.word_history) {
+                        syncWordHistory(data.word_history);
+                    }
+
+                    // SEQ-AIC-7 / UX-AIC-1: Show AI challenge BEFORE AI word
+                    if (data.ai_challenge && data.ai_challenge.challenged) {
+                        await showAiChallenge(data.ai_challenge);
+                        // UX-AIC-3: After bogus, update scores/rack from server state
+                        if (data.ai_challenge.outcome === 'bogus') {
+                            updateGameState(data);
+                        }
+                        // Re-sync word history after challenge outcome
+                        if (data.word_history) {
+                            syncWordHistory(data.word_history);
+                        }
+                    }
+
+                    // Show AI turn animation (UX-AIC-2: skip if AI lost turn)
+                    // Guard: skip animation if game is over (no thinking after terminal state)
+                    if (data.ai_word && !data.game_over) {
+                        await showAiTurn(data.ai_word);
+                    }
+
+                    updateWordHistory();
+                    showMessage(data.message);
+
+                    // UX-CH-2, UX-CH-5: Enable challenge at start of human turn
+                    // if last_word exists (server is authoritative)
+                    hasTypedThisTurn = false;
+                    updateChallengeButton(data.last_word != null);
+
+                    if (data.game_over) {
+                        aiThinking.style.display = 'none';
+                        setTimeout(() => showGameOver(data), 1000);
+                    }
+                } else {
+                    showMessage(data.message, true);
+                    wordInput.classList.add('invalid');
+                }
+
+                enableControls();
+            } catch (error) {
+                showMessage('Error playing word: ' + error.message, true);
+                enableControls();
+            }
+        }
+
+        // Pass turn
+        async function passTurn() {
+            disableControls();
+
+            try {
+                const response = await fetch('/api/pass', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+                updateGameState(data);
+
+                // Sync word history from server (authoritative source)
+                if (data.word_history) {
+                    syncWordHistory(data.word_history);
+                }
+
+                // Guard: skip AI animation if game is over (no thinking after terminal state)
+                if (data.ai_word && !data.game_over) {
+                    await showAiTurn(data.ai_word);
+                }
+
+                updateWordHistory();
+                showMessage(data.message);
+
+                // UX-CH-2, UX-CH-5: Enable challenge after AI plays
+                hasTypedThisTurn = false;
+                updateChallengeButton(data.last_word != null);
+
+                if (data.game_over) {
+                    aiThinking.style.display = 'none';
+                    setTimeout(() => showGameOver(data), 1000);
+                }
+
+                enableControls();
+            } catch (error) {
+                showMessage('Error passing turn: ' + error.message, true);
+                enableControls();
+            }
+        }
+
+        // Change difficulty
+        async function changeDifficulty() {
+            const difficulty = difficultySelector.value;
+
+            try {
+                await fetch('/api/set-difficulty', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ difficulty })
+                });
+            } catch (error) {
+                console.error('Error changing difficulty:', error);
+            }
+        }
+
+        // UX-AIC-1 through UX-AIC-8: Show AI challenge animation
+        async function showAiChallenge(aiChallenge) {
+            if (!aiChallenge || !aiChallenge.challenged) {
+                // UX-AIC-5: No challenge — proceed directly
+                return;
+            }
+
+            // UX-AIC-6: Disable ALL controls during animation
+            disableControls();
+
+            // Clear and show challenge display
+            aiChallengeDisplay.innerHTML = '';
+            aiChallengeDisplay.classList.add('show');
+
+            // UX-AIC-1: Show thinking animation (1500ms per UX-AIC-7)
+            const thinkingEl = document.createElement('div');
+            thinkingEl.className = 'ai-challenge-thinking';
+            // UX-AIC-8: textContent for server-provided word
+            thinkingEl.textContent = 'AI is considering a challenge...';
+            aiChallengeDisplay.appendChild(thinkingEl);
+
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // Remove thinking, show result (500ms per UX-AIC-7)
+            thinkingEl.remove();
+
+            const resultEl = document.createElement('div');
+            resultEl.className = 'ai-challenge-result';
+
+            if (aiChallenge.outcome === 'valid') {
+                // UX-AIC-2: AI failed — word is valid
+                resultEl.classList.add('valid');
+                // UX-AIC-8: textContent for server-provided strings
+                resultEl.textContent = "AI challenged '" + aiChallenge.word.toUpperCase() + "' \u2014 it's valid! AI loses its turn.";
+                aiChallengeDisplay.appendChild(resultEl);
+
+                // Show definition if available
+                if (aiChallenge.definition) {
+                    const defEl = document.createElement('div');
+                    defEl.className = 'ai-challenge-definition';
+                    const defLabel = document.createElement('strong');
+                    defLabel.textContent = 'Definition: ';
+                    defEl.appendChild(defLabel);
+                    // UX-AIC-8: textContent for definition
+                    defEl.appendChild(document.createTextNode(aiChallenge.definition));
+                    aiChallengeDisplay.appendChild(defEl);
+                }
+            } else if (aiChallenge.outcome === 'bogus') {
+                // UX-AIC-3: AI succeeded — word is bogus
+                resultEl.classList.add('bogus');
+                resultEl.textContent = "AI challenged '" + aiChallenge.word.toUpperCase() + "' \u2014 bogus! Points reversed.";
+                aiChallengeDisplay.appendChild(resultEl);
+            } else {
+                // UX-AIC-4: Inconclusive (API error)
+                resultEl.classList.add('error');
+                resultEl.textContent = 'AI challenge inconclusive';
+                aiChallengeDisplay.appendChild(resultEl);
+            }
+
+            // Hold result visible (500ms per UX-AIC-7)
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Keep display visible for a beat, then hide
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            aiChallengeDisplay.classList.remove('show');
+        }
+
+        // SEQ-GT-8: Show AI turn with flip-reveal animation from AI rack
+        async function showAiTurn(word) {
+            aiAnimating = true;  // Prevent race conditions with updateAiRack
+            updateTurnIndicators(false);
+            aiThinking.style.display = 'block';
+            aiWordDisplay.innerHTML = '';
+
+            // Simulate thinking delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            aiThinking.style.display = 'none';
+
+            // UX-GT-5, UX-GT-6, UX-GT-7, UX-GT-9: Flip-reveal tiles sequentially from AI rack
+            const tilesToFlip = Math.min(word.length, aiRackCount);
+            const faceDownTiles = Array.from(aiRack.querySelectorAll('.tile-back'));
+
+            for (let i = 0; i < tilesToFlip; i++) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+
+                // Create flip container with dual faces
+                const flipContainer = document.createElement('div');
+                flipContainer.className = 'tile-flip-container';
+
+                const flipInner = document.createElement('div');
+                flipInner.className = 'tile-flip-inner';
+
+                const backFace = document.createElement('div');
+                backFace.className = 'tile-back-face';
+
+                const frontFace = document.createElement('div');
+                frontFace.className = 'tile-front';
+                const letter = word[i].toUpperCase();
+                frontFace.textContent = letter;
+
+                const points = document.createElement('span');
+                points.className = 'tile-points';
+                points.textContent = LETTER_POINTS[letter] || 0;
+                frontFace.appendChild(points);
+
+                flipInner.appendChild(backFace);
+                flipInner.appendChild(frontFace);
+                flipContainer.appendChild(flipInner);
+
+                aiWordDisplay.appendChild(flipContainer);
+
+                // Trigger flip animation
+                await new Promise(resolve => setTimeout(resolve, 50));
+                flipInner.classList.add('flipped');
+
+                // Remove from AI rack display
+                if (faceDownTiles[i]) {
+                    faceDownTiles[i].remove();
+                    aiRackCount--;
+                }
+            }
+
+            // Clear after a moment
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            aiWordDisplay.innerHTML = '';
+            updateTurnIndicators(true);
+            aiAnimating = false;
+        }
+
+        // Create a tile element
+        // UX-LETTER-1: Letter point values for tile display
+        function createTile(letter) {
+            const upper = letter.toUpperCase();
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.textContent = upper;
+
+            const points = document.createElement('span');
+            points.className = 'tile-points';
+            points.textContent = LETTER_POINTS[upper] || 0;
+            tile.appendChild(points);
+
+            return tile;
+        }
+
+        // Update rack display
+        function updateRack(rack) {
+            currentRack = rack;
+            rackContainer.innerHTML = '';
+
+            rack.forEach(letter => {
+                const tile = createTile(letter);
+                rackContainer.appendChild(tile);
+            });
+        }
+
+        // Update turn indicators
+        function updateTurnIndicators(isHumanTurn) {
+            if (isHumanTurn) {
+                humanTurnIndicator.classList.add('active');
+                aiTurnIndicator.classList.remove('active');
+            } else {
+                humanTurnIndicator.classList.remove('active');
+                aiTurnIndicator.classList.add('active');
+            }
+        }
+
+        // UX-GT-3: Update AI rack face-down tiles
+        function updateAiRack(count) {
+            if (aiAnimating) return;  // Prevent race conditions
+            aiRackCount = count;
+            aiRack.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile-back';
+                aiRack.appendChild(tile);
+            }
+        }
+
+        // Update game state
+        function updateGameState(data) {
+            if (data.human_rack) updateRack(data.human_rack);
+            if (data.human_score !== undefined) humanScore.textContent = data.human_score;
+            if (data.ai_score !== undefined) aiScore.textContent = data.ai_score;
+            if (data.bag_remaining !== undefined) tilesRemaining.textContent = data.bag_remaining;
+            // UX-GT-3: Update AI rack count from every response
+            if (data.ai_rack_count !== undefined) updateAiRack(data.ai_rack_count);
+            // UX-GT-19: Update consecutive passes display
+            if (data.consecutive_passes !== undefined) consecutivePasses.textContent = data.consecutive_passes;
+        }
+
+        // Update word history (UX-CH-6, UX-CH-8, UX-GT-10, UX-GT-11, UX-GT-12, UX-GT-18)
+        function updateWordHistory() {
+            wordHistoryList.innerHTML = '';
+
+            // Show last 10 words
+            const recentHistory = wordHistory.slice(-10).reverse();
+            recentHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                let classes = `history-item ${item.player}`;
+
+                // UX-CH-6: Add strikethrough class for bogus words
+                if (item.challenged && item.challengeResult === 'bogus') {
+                    classes += ' challenged-bogus';
+                }
+                historyItem.className = classes;
+
+                // UX-CH-6: Use history-word class for strikethrough targeting
+                // XSS-safe: use textContent for server-provided strings
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'history-word';
+                // UX-GT-18: Display PASS entries
+                const displayWord = item.word === 'PASS' ? 'PASS' : item.word.toUpperCase();
+                wordSpan.textContent = `${item.player === 'human' ? 'You' : 'AI'}: ${displayWord}`;
+
+                // UX-CH-8: Challenge outcome badges
+                if (item.challenged) {
+                    const badge = document.createElement('span');
+                    if (item.challengeResult === 'valid') {
+                        badge.className = 'challenge-badge valid';
+                        badge.textContent = 'Valid';
+                    } else if (item.challengeResult === 'bogus') {
+                        badge.className = 'challenge-badge bogus';
+                        badge.textContent = 'Bogus';
+                    }
+                    wordSpan.appendChild(badge);
+                }
+
+                const scoreSpan = document.createElement('span');
+                scoreSpan.className = 'history-score';
+                const scorePrefix = (item.challenged && item.challengeResult === 'bogus') ? '-' : '+';
+                scoreSpan.textContent = `${scorePrefix}${item.score}`;
+
+                historyItem.appendChild(wordSpan);
+                historyItem.appendChild(scoreSpan);
+
+                wordHistoryList.appendChild(historyItem);
+
+                // UX-GT-10, UX-GT-11, UX-GT-12: Score breakdown for human and AI
+                if (item.scoreBreakdown && item.scoreBreakdown.length > 0) {
+                    const breakdownDiv = document.createElement('div');
+                    breakdownDiv.style.fontSize = '12px';
+                    breakdownDiv.style.color = '#aaa';
+                    breakdownDiv.style.marginTop = '4px';
+                    breakdownDiv.style.fontStyle = 'italic';
+                    // UX-GT-11: Format "Q(10) U(1) E(1) R(1) N(1) S(1) = 15"
+                    const breakdownText = item.scoreBreakdown
+                        .map(b => `${b.letter}(${b.points})`)
+                        .join(' ') + ` = ${item.score}`;
+                    breakdownDiv.textContent = breakdownText;
+                    wordHistoryList.appendChild(breakdownDiv);
+                }
+
+                // UX-CH-7: Show definition below valid challenged words
+                // XSS-safe: use textContent for API-provided definition
+                if (item.challenged && item.challengeResult === 'valid' && item.definition) {
+                    const defDiv = document.createElement('div');
+                    defDiv.className = 'definition-display';
+                    const defLabel = document.createElement('strong');
+                    defLabel.textContent = 'Definition: ';
+                    defDiv.appendChild(defLabel);
+                    defDiv.appendChild(document.createTextNode(item.definition));
+                    wordHistoryList.appendChild(defDiv);
+                }
+            });
+        }
+
+        // Sync local wordHistory from server-side word_history (authoritative)
+        function syncWordHistory(serverHistory) {
+            wordHistory = serverHistory.map(item => ({
+                player: item.player,
+                word: item.word,
+                score: item.score,
+                challenged: item.challenged || false,
+                challengeResult: item.challenge_result || null,
+                definition: item.definition || null,
+                // UX-GT-10: Extract score_breakdown for human and AI
+                scoreBreakdown: item.score_breakdown || item.ai_score_breakdown || null,
+            }));
+        }
+
+        // UX-CH-2/3/4/5: Update challenge button state
+        function updateChallengeButton(enabled) {
+            challengeEnabled = enabled;
+            challengeBtn.disabled = !enabled || hasTypedThisTurn;
+        }
+
+        // Challenge last word (UX-CH-1 through UX-CH-11)
+        async function challengeWord() {
+            disableControls();
+            challengeBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/challenge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showMessage(data.error, true);
+                    enableControls();
+                    return;
+                }
+
+                updateGameState(data);
+
+                if (data.outcome === 'valid') {
+                    // UX-CH-7: Show definition in message area
+                    // UX-CH-10: Indicate turn lost
+                    const defText = data.definition
+                        ? `Definition: "${data.definition}"`
+                        : '';
+                    showMessage(`Challenge failed! "${data.word}" is a valid word. You lose your turn. ${defText}`);
+
+                    // AI played after failed challenge — show animation
+                    // Guard: skip if game is over (no thinking after terminal state)
+                    if (data.ai_word && !data.game_over) {
+                        await showAiTurn(data.ai_word);
+                    }
+
+                    // UX-CH-2, UX-CH-5: Re-enable challenge for new human turn
+                    hasTypedThisTurn = false;
+                    updateChallengeButton(data.last_word != null);
+
+                } else if (data.outcome === 'bogus') {
+                    // UX-CH-11: Indicate score reversal
+                    showMessage(
+                        `Challenge succeeded! "${data.word}" is bogus! ` +
+                        `${data.score_reversed} points reversed. ` +
+                        `${data.tiles_returned} tiles returned to bag. Your turn!`
+                    );
+
+                    // UX-CH-9: Challenger plays — enable controls, disable challenge
+                    hasTypedThisTurn = false;
+                    updateChallengeButton(false);
+
+                } else {
+                    // outcome === 'error'
+                    showMessage('Challenge inconclusive — API error or timeout. No changes made.');
+                    // Challenge button stays enabled (can retry)
+                    updateChallengeButton(true);
+                }
+
+                // Sync word history from server response (includes challenge results)
+                if (data.word_history) {
+                    syncWordHistory(data.word_history);
+                }
+
+                updateWordHistory();
+
+                if (data.game_over) {
+                    setTimeout(() => showGameOver(data), 1000);
+                }
+
+                enableControls();
+            } catch (error) {
+                showMessage('Error during challenge: ' + error.message, true);
+                enableControls();
+            }
+        }
+
+        // Show message
+        function showMessage(message, isError = false) {
+            messageDisplay.textContent = message;
+            messageDisplay.style.color = isError ? '#ff4444' : 'white';
+        }
+
+        // SEQ-GT-9, UX-GT-13, UX-GT-14, UX-GT-15, UX-GT-16: Show game over overlay with penalties
+        function showGameOver(data) {
+            // Ensure all AI animation state is cleaned up
+            aiThinking.style.display = 'none';
+            aiChallengeDisplay.classList.remove('show');
+            aiChallengeDisplay.innerHTML = '';
+
+            const humanFinalScore = data.human_score;
+            const aiFinalScore = data.ai_score;
+
+            // Determine winner
+            if (humanFinalScore > aiFinalScore) {
+                gameOverTitle.textContent = 'You Win!';
+            } else if (aiFinalScore > humanFinalScore) {
+                gameOverTitle.textContent = 'AI Wins!';
+            } else {
+                gameOverTitle.textContent = "It's a Tie!";
+            }
+
+            // UX-GT-16: Show final score with breakdown "Raw - Penalty = Final"
+            const humanPenalty = data.human_penalty || 0;
+            const aiPenalty = data.ai_penalty || 0;
+            const humanRaw = humanFinalScore + humanPenalty;
+            const aiRaw = aiFinalScore + aiPenalty;
+
+            finalHumanScore.innerHTML = '';
+            if (humanPenalty > 0) {
+                finalHumanScore.textContent = `${humanRaw} - ${humanPenalty} = ${humanFinalScore}`;
+            } else {
+                finalHumanScore.textContent = humanFinalScore;
+            }
+
+            finalAiScore.innerHTML = '';
+            if (aiPenalty > 0) {
+                finalAiScore.textContent = `${aiRaw} - ${aiPenalty} = ${aiFinalScore}`;
+            } else {
+                finalAiScore.textContent = aiFinalScore;
+            }
+
+            // UX-GT-15: Reveal AI rack tiles face-up at game end
+            if (data.ai_remaining_tiles && data.ai_remaining_tiles.length > 0) {
+                aiRack.innerHTML = '';
+                data.ai_remaining_tiles.forEach(letter => {
+                    const tile = createTile(letter);
+                    aiRack.appendChild(tile);
+                });
+            }
+
+            // Word breakdown (with challenge status)
+            finalWordBreakdown.innerHTML = '';
+
+            // UX-GT-13, UX-GT-14: Show remaining tiles and penalties
+            if (data.human_remaining_tiles || data.ai_remaining_tiles) {
+                const penaltySection = document.createElement('div');
+                penaltySection.style.marginBottom = '20px';
+                penaltySection.style.padding = '15px';
+                penaltySection.style.background = 'rgba(0, 0, 0, 0.2)';
+                penaltySection.style.borderRadius = '8px';
+
+                const penaltyTitle = document.createElement('h4');
+                penaltyTitle.textContent = 'Endgame Penalties';
+                penaltyTitle.style.color = '#FFD700';
+                penaltyTitle.style.marginBottom = '10px';
+                penaltySection.appendChild(penaltyTitle);
+
+                if (data.human_remaining_tiles && data.human_remaining_tiles.length > 0) {
+                    const humanPenaltyDiv = document.createElement('div');
+                    humanPenaltyDiv.style.marginBottom = '8px';
+                    humanPenaltyDiv.style.color = '#8FD68F';
+                    humanPenaltyDiv.textContent = `Your remaining tiles: ${data.human_remaining_tiles.join(', ')} - Rack penalty: -${humanPenalty} points`;
+                    penaltySection.appendChild(humanPenaltyDiv);
+                }
+
+                if (data.ai_remaining_tiles && data.ai_remaining_tiles.length > 0) {
+                    const aiPenaltyDiv = document.createElement('div');
+                    aiPenaltyDiv.style.color = '#FFB74D';
+                    aiPenaltyDiv.textContent = `AI remaining tiles: ${data.ai_remaining_tiles.join(', ')} - Rack penalty: -${aiPenalty} points`;
+                    penaltySection.appendChild(aiPenaltyDiv);
+                }
+
+                finalWordBreakdown.appendChild(penaltySection);
+            }
+
+            wordHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                let classes = `history-item ${item.player}`;
+                if (item.challenged && item.challengeResult === 'bogus') {
+                    classes += ' challenged-bogus';
+                }
+                historyItem.className = classes;
+
+                // XSS-safe: use textContent for server-provided strings
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'history-word';
+                const displayWord = item.word === 'PASS' ? 'PASS' : item.word.toUpperCase();
+                wordSpan.textContent = `${item.player === 'human' ? 'You' : 'AI'}: ${displayWord}`;
+
+                if (item.challenged) {
+                    const badge = document.createElement('span');
+                    if (item.challengeResult === 'valid') {
+                        badge.className = 'challenge-badge valid';
+                        badge.textContent = 'Valid';
+                    } else if (item.challengeResult === 'bogus') {
+                        badge.className = 'challenge-badge bogus';
+                        badge.textContent = 'Bogus';
+                    }
+                    wordSpan.appendChild(badge);
+                }
+
+                const scoreSpan = document.createElement('span');
+                scoreSpan.className = 'history-score';
+                const scorePrefix = (item.challenged && item.challengeResult === 'bogus') ? '-' : '+';
+                scoreSpan.textContent = `${scorePrefix}${item.score}`;
+
+                historyItem.appendChild(wordSpan);
+                historyItem.appendChild(scoreSpan);
+                finalWordBreakdown.appendChild(historyItem);
+
+                // Show score breakdown in game over screen
+                if (item.scoreBreakdown && item.scoreBreakdown.length > 0) {
+                    const breakdownDiv = document.createElement('div');
+                    breakdownDiv.style.fontSize = '12px';
+                    breakdownDiv.style.color = '#aaa';
+                    breakdownDiv.style.marginTop = '4px';
+                    breakdownDiv.style.fontStyle = 'italic';
+                    const breakdownText = item.scoreBreakdown
+                        .map(b => `${b.letter}(${b.points})`)
+                        .join(' ') + ` = ${item.score}`;
+                    breakdownDiv.textContent = breakdownText;
+                    finalWordBreakdown.appendChild(breakdownDiv);
+                }
+            });
+
+            gameOverOverlay.classList.add('show');
+            disableControls();
+        }
+
+        // Disable controls
+        function disableControls() {
+            wordInput.disabled = true;
+            playBtn.disabled = true;
+            passBtn.disabled = true;
+            challengeBtn.disabled = true;
+        }
+
+        // Enable controls
+        function enableControls() {
+            wordInput.disabled = false;
+            playBtn.disabled = false;
+            passBtn.disabled = false;
+            // UX-CH-2/3: Only re-enable challenge if eligible
+            challengeBtn.disabled = !challengeEnabled || hasTypedThisTurn;
+        }
+    </script>
+</body>
+</html>
