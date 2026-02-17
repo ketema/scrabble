@@ -35,8 +35,8 @@ jobs:
 
       - name: Verify build
         run: |
-          dir dist\Scrabble.exe
-          dist\Scrabble.exe --help 2>nul || echo "Executable created successfully (Flask app, no --help flag)"
+          if (Test-Path dist\Scrabble.exe) { Write-Output "Scrabble.exe built successfully ($('{0:N1} MB' -f ((Get-Item dist\Scrabble.exe).Length / 1MB)))" } else { exit 1 }
+        shell: pwsh
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
